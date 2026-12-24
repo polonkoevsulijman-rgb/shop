@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Магазин кодов</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#fff6cc;--card:#fff;--text:#1d1a10;--mute:#7b745c;--line:#ffc400}
+.dark{--bg:#17150f;--card:#242118;--text:#fff;--mute:#aaa28a}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.4 system-ui,sans-serif;background:var(--bg) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='440' height='900' viewBox='0 0 440 900'><g fill='%23ffc400' opacity='.28'><circle cx='400' cy='90' r='130'/><circle cx='20' cy='430' r='110'/><circle cx='390' cy='780' r='150'/></g><g fill='none' stroke='%23e0a800' stroke-width='3' opacity='.3'><path d='M-20 230Q120 140 240 250T470 260'/><path d='M-20 650Q140 560 260 660T470 620'/></g><g font-family='monospace' font-weight='bold' font-size='34' fill='%23c99400' opacity='.3'><text x='30' y='190'>&lt;/&gt;</text><text x='350' y='400'>{ }</text><text x='60' y='760'>( );</text><text x='300' y='590'>★</text></g></svg>") center top/440px repeat-y fixed;color:var(--text);min-height:100vh}
+main{max-width:440px;margin:auto;padding:12px 12px 110px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.hero{background:radial-gradient(circle at 15% 0,#fff3a6,transparent 55%),linear-gradient(135deg,#ffd92e,#ffab00);color:#1d1a10;border-radius:24px;padding:20px 14px 14px;text-align:center}
+h1{font-size:26px;letter-spacing:-.5px}h2{font-size:22px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:14px}
+.chip{background:#fff;color:#1d1a10;border-radius:30px;padding:8px 14px;font-weight:700;white-space:nowrap}
+.chip.on{background:#1d1a10;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:36px;row-gap:36px}
+.card{position:relative;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:42px 12px 12px;text-align:left;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 18px #c9960030}
+.icon{position:absolute;top:-24px;left:12px;font-size:46px;filter:drop-shadow(0 6px 5px #0003)}
+small,.mute{color:var(--mute)}
+.price{background:#ffc400;color:#1d1a10;border-radius:20px;padding:5px 12px;font-weight:800;align-self:flex-start;margin-top:auto}
+.box{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;margin-top:12px}
+.shot{height:200px;border-radius:22px;background:linear-gradient(135deg,#ffe866,#ffb300);display:grid;place-items:center;font-size:90px;margin:8px 0 14px}
+.buy{position:fixed;left:50%;translate:-50%;bottom:88px;width:min(416px,92%);padding:16px;border-radius:30px;background:#1d1a10;color:#ffd21f;font-weight:800;box-shadow:0 8px 20px #0004}
+nav{position:fixed;left:50%;translate:-50%;bottom:calc(12px + env(safe-area-inset-bottom));width:min(416px,94%);display:flex;background:var(--card);border:2px solid var(--line);border-radius:40px;padding:5px;box-shadow:0 8px 24px #0002}
+nav button{flex:1;border-radius:30px;padding:6px;font-size:12px;font-weight:700}
+nav button.on{background:#ffd21f;color:#1d1a10}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav>
+<button data-p="home">🧩<br>Каталог</button>
+<button data-p="services">🛠️<br>Услуги</button>
+<button data-p="help">❓<br>Помощь</button>
+<button data-p="profile">👤<br>Профиль</button>
+</nav>
+<script>
+// Товары: значок, название, коротко, описание, цена в ₽, раздел
+const P = [
+ ["🤖","Автоответчик","Отвечает за вас","Пример: что делает код и что нужно для запуска.",199,"Боты"],
+ ["🛒","Бот-магазин","Продаёт сам","Пример описания товара.",490,"Боты"],
+ ["📊","Парсер цен","Следит за ценами","Пример описания товара.",350,"Утилиты"],
+ ["⏰","Напоминалка","Ничего не забудете","Пример описания товара.",99,"Утилиты"]
+];
+const app = document.getElementById("app");
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+// Услуги: значок, название, описание, цена
+const S = [
+ ["⚙️","Установка кода","Пример: помогу запустить купленный бот.","от 200 ₽"],
+ ["✍️","Бот на заказ","Пример: сделаю бота под вашу задачу.","от 1000 ₽"]
+];
+let section = "Все";
+
+function tab(p) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.p === p));
+}
+function home() {
+  tab("home");
+  const list = P.map((p, i) => [p, i]).filter(([p]) => section === "Все" || p[5] === section);
+  app.innerHTML = `<div class="hero"><h1>Магазин кодов</h1><div>Покупка навсегда · файл приходит в бот</div>
+    <div class="chips">${["Все","Боты","Утилиты"].map(s => `<button class="chip ${s === section ? "on" : ""}" onclick="section='${s}';home()">${s}</button>`).join("")}</div></div>
+    <div class="grid">${list.map(([p, i]) => `<button class="card" onclick="item(${i})"><span class="icon">${p[0]}</span>
+    <b>${p[1]}</b><small>${p[2]}</small><span class="price">${p[4]} ₽</span></button>`).join("")}</div>`;
+}
+function item(i) {
+  const [icon, name, short, text, price] = P[i];
+  app.innerHTML = `<button onclick="home()">← Назад</button><div class="shot">${icon}</div>
+    <h2>${name}</h2><div class="mute">${short}</div>
+    <div class="box"><b>Описание</b><p>${text}</p></div>
+    <div class="box"><b>Отзывы</b><p class="mute">Пока нет отзывов. Их смогут оставлять только покупатели.</p></div>
+    <button class="buy" id="buy">Купить за ${price} ₽</button>`;
+  document.getElementById("buy").onclick = e => e.target.textContent = "Оплата пока не подключена";
+  scrollTo(0, 0);
+}
+function services() {
+  tab("services");
+  app.innerHTML = `<h2>Услуги</h2>` + S.map(([i, n, d, p]) =>
+    `<div class="box"><b>${i} ${n}</b><p class="mute">${d}</p><p><span class="price">${p}</span> Заказ: @ваш_ник</p></div>`).join("");
+}
+function profile() {
+  tab("profile");
+  app.innerHTML = `<div class="hero"><div style="font-size:54px">👤</div><h2 id="who"></h2></div>
+    <div class="box"><b>Мои покупки</b><p class="mute">Пока пусто</p></div>
+    <div class="box"><b>Мои отзывы</b><p class="mute">Пока пусто</p></div>
+    <button class="box" id="theme">🌓 Светлая / тёмная тема</button>`;
+  document.getElementById("who").textContent = tg?.initDataUnsafe?.user?.first_name || "Гость";
+  document.getElementById("theme").onclick = () => document.body.classList.toggle("dark");
+}
+function help() {
+  tab("help");
+  app.innerHTML = `<h2>Помощь</h2><div class="box"><b>Как получить товар?</b><p>После оплаты бот пришлёт файл.</p></div>
+    <div class="box"><b>Что-то не работает?</b><p>Напишите продавцу: @ваш_ник</p></div>`;
+}
+document.querySelector("nav").onclick = e => {
+  const p = e.target.closest("button")?.dataset.p;
+  ({home, services, help, profile})[p]?.();
+};
+home();
+</script>
+</body>
+</html>
